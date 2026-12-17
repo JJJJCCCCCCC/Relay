@@ -80,6 +80,31 @@ def read_patch(path):
     return file.read_text(encoding="utf8", errors="replace")
 
 
+def recoverable(task):
+    r = task.data
+    return bool(task.done and task.pid and task.folder and task.mode=="online"
+                and r.get("status")=="failed" and r.get("stage")=="apply"
+                and r.get("approved") is True and not r.get("attempts")
+                and not task.patch and r.get("model_turns")
+                and ("trailing whitespace" in r.get("error","") or "行尾空白" in r.get("error","")))
+
+
+def saved_candidate(task):
+    if not recoverable(task) or task.folder.is_symlink():
+        raise ValueError("当前任务没有可恢复的首次生成记录")
+    r = read_json(task.folder/"report.json")
+    if r != task.data or type(r["model_turns"]) is not int or not 1 <= r["model_turns"] <= 32:
+        raise ValueError("原任务记录已变化，无法继续")
+    prefix = f"{r['model_turns']:02}"
+    request = read_json(task.folder/(prefix+".request.json"))["input"]
+    if (request.get("phase")!="implement" or request.get("guided") is not True
+            or request.get("approved")!=r["plan"] or request.get("need")!=task.need
+            or request.get("requirements")!=r.get("requirements")
+            or request.get("dialogue")!=r.get("dialogue")):
+        raise ValueError("模型请求与原已确认方案不一致")
+    return dict(report=r, folder=task.folder.name, reply=read_json(task.folder/(prefix+".reply.json")))
+
+
 class Task:
     def __init__(self, app, kind, mode, need, config, previous=None):
         self.app, self.kind, self.mode, self.need = app, kind, mode, need
@@ -106,7 +131,7 @@ class Task:
                  "created":self.created, "status":self.data["status"] if self.done else "running",
                  "done":self.done, "rev":self.rev, "stage":self.data["stage"]}
             if not brief:
-                r.update(report=self.data, prompt=self.waiting, files=self.files,
+                r.update(recoverable=recoverable(self),report=self.data, prompt=self.waiting, files=self.files,
                          proposal=self.proposal, patch=self.patch,
                          model=public(self.config), cancelling=self.stop.is_set(),
                          folder=self.folder.name if self.folder else None)
@@ -176,6 +201,7 @@ class Task:
         quiet_token = quiet_console.set(True)
         token = model.session.set(self.config)
         try:
+            recovery = saved_candidate(self.previous) if self.mode in ("format","recover") else None
             with tempfile.TemporaryDirectory(prefix="relay-ui-") as temp:
                 if self.pid:
                     repo = self.app.registry.repo(self.pid)
@@ -224,7 +250,14 @@ class Task:
                 replay = verify = repair_demo = None
                 image = options.get("image") or None
                 timeout = options.get("timeout",60)
-                if self.previous:
+                if recovery:
+                    old = recovery["report"]
+                    timeout, image = old["timeout"], old["image"]
+                    if self.mode=="format":
+                        checks, evidence, red = [*projects.BASIC,projects.SYNTAX], [], None
+                    else:
+                        checks, evidence, red = old["commands"], old["evidence"], old.get("red_check")
+                elif self.previous:
                     verify = self.previous.folder
                     record, _ = history(verify)
                     if record["manifest"] != self.previous.data["manifest"]:
@@ -239,8 +272,8 @@ class Task:
                     self.recorded = read_json(replay/"report.json")["dialogue"][0]["user"]
                 folder, report = deliver(repo, self.need, checks, self.app.output,
                     replay=replay, reader=self.ask, evidence=evidence, verify=verify, timeout=timeout,
-                    image=image, red_check=red, guided=self.mode=="online", repair_demo=repair_demo,
-                    repairs=options.get("repairs",1) if self.mode=="online" else int(bool(repair_demo)),
+                    image=image, red_check=red, guided=self.mode in ("online","recover"), repair_demo=repair_demo, recovery=recovery,
+                    repairs=options.get("repairs",1) if self.mode in ("online","recover") else int(bool(repair_demo)),
                     notify=self.notify, stopped=self.stop.is_set, project=bool(self.pid))
                 with self.guard:
                     self.folder, self.data = folder, report
@@ -312,10 +345,17 @@ class Workbench:
             if any(not t.done for t in self.tasks.values()):
                 raise ValueError("已有任务进行中，请先继续或取消")
             mode = data["mode"]
-            if mode not in ("verify", "offline", "online"):
+            if mode not in ("verify", "offline", "online","recover","format"):
                 raise ValueError("请选择运行模式")
             previous = None
-            if mode == "verify":
+            if mode in ("recover","format"):
+                previous = self.tasks[data["id"]]
+                if not recoverable(previous):
+                    raise ValueError("只能恢复存在换行或行尾空白错误的已确认项目任务")
+                if mode=="recover" and not self.config:
+                    raise ValueError("继续生成业务验收用例前请连接模型")
+                kind, need = previous.kind, previous.need
+            elif mode == "verify":
                 previous = self.tasks[data["id"]]
                 if not previous.done or not previous.patch:
                     raise ValueError("没有可复验的补丁")
@@ -345,7 +385,7 @@ class Workbench:
                 red = profile.get("red")
                 if red is not None and (type(red) is not int or not 1 <= red <= len(profile["checks"])):
                     raise ValueError("基线检查序号越界")
-            task = Task(self, kind, mode, need, self.config if mode=="online" else None, previous)
+            task = Task(self, kind, mode, need, self.config if mode in ("online","recover") else None, previous)
             if kind=="project":
                 task.pid = previous.pid if previous else data["pid"]
             if previous:
@@ -429,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path
         if host != f"127.0.0.1:{self.server.server_port}":
             return self.send({"error":"请从启动链接进入"},code=403)
-        if self.command == "GET" and path in ("/reports/success.html","/reports/failure.html","/reports/case.css"):
+        if self.command == "GET" and path in ("/reports/success.html","/reports/failure.html","/reports/line-endings.html","/reports/case.css"):
             mime = "text/css" if path.endswith(".css") else "text/html"
             return self.send((BASE/path[1:]).read_bytes(),mime)
         if self.command == "GET" and path in ("/","/app.js","/ui.css"):

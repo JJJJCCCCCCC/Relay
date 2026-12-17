@@ -26,7 +26,7 @@ const icons={
 const i=(id,n=18)=>'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[id]+'"/></svg>';
 const btn=(act,label,cls='',attr='')=>'<button type="button" data-act="'+act+'" class="'+cls+'" '+attr+'>'+label+'</button>';
 const badges={passed:'验收通过',failed:'未通过',cancelled:'已取消',running:'进行中',unverified:'检查通过 · 待核实'};
-const modes={sample:'示例记录',offline:'离线演示',online:'在线模型',verify:'独立复验'};
+const modes={format:'本地格式复查',recover:'继续验收',sample:'示例记录',offline:'离线演示',online:'在线模型',verify:'独立复验'};
 const stageNames={start:'准备仓库',snapshot:'创建快照',clarify:'需求澄清',requirements:'确认需求',plan:'开发方案',test_design:'设计验收用例',implement:'生成改动',repair:'修复代码',apply:'检查权限',review:'审阅补丁',check:'运行验收',baseline_check:'基线对照',verify:'核对记录',finish:'复核仓库',done:'交付完成'};
 const notice=(s)=>{clearTimeout(notice.timer);$('toast').hidden=false;$('toast').textContent=s;notice.timer=setTimeout(()=>$('toast').hidden=true,4300)};
 const localAddress=typeof location==='undefined'?'本机':location.host;
@@ -85,7 +85,7 @@ function projectActions(){
 }
 function demos(){
  const cards=[['search','成功交付','关键词搜索 · 审阅与验收'],['fault','验收失败','筛选错误 · 定位失败断言'],['repair_demo','失败自动修复','两版补丁 · 两次确认']];
- const records='<section class="apiRecords"><b>真实模型记录</b><span>DeepSeek Flash · 只读存档</span><a target="_blank" rel="noopener" href="/reports/success.html">库存交付成功 ↗</a><a target="_blank" rel="noopener" href="/reports/failure.html">方案校验失败 ↗</a></section>';
+ const records='<section class="apiRecords"><b>真实模型记录</b><span>DeepSeek Flash · 只读存档</span><a target="_blank" rel="noopener" href="/reports/success.html">库存交付成功 ↗</a><a target="_blank" rel="noopener" href="/reports/failure.html">方案校验失败 ↗</a><a target="_blank" rel="noopener" href="/reports/line-endings.html">换行故障与恢复 ↗</a></section>';
  return records+'<section class="demoStrip"><div><b>离线演示</b><small>每次新建 Git 副本，回放模型回复并实际运行测试</small></div><div class="demoGrid">'+cards.map(([id,label,hint])=>btn('demo','<strong>'+label+'</strong><small>'+hint+'</small>','demoCard','data-kind="'+id+'"')).join('')+'</div></section>'
 }
 function home(){
@@ -169,7 +169,7 @@ async function prepare(){
  btn('close','取消','light')+btn('confirmProject',action,'primary'))
 }
 function versionControls(t){
- if(!t.done||!t.patch||!['passed','unverified'].includes(t.status)||token==='preview')return '';
+ if(t.report?.format_only||!t.done||!t.patch||!['passed','unverified'].includes(t.status)||token==='preview')return '';
  return '<div class="versionBox">'+(t.saved?'<b>'+i('tick',16)+' 已保存本地版本 '+esc(t.saved.slice(0,8))+'</b>':t.pid&&!t.fresh?'<p>当前是候选版本。保存后才能在下一次任务中使用这些改动。</p>':'<p>可以把这个结果复制为独立的本地项目，再继续开发。</p>')+
  '<div class="actions left">'+(t.pid&&!t.fresh?btn(t.saved?'continue':'saveVersion',t.saved?'回到项目继续开发':'保存版本并继续','primary'):'')+
  btn('fork',i('git',16)+'从此结果新建项目','light')+'</div></div>'
@@ -281,7 +281,7 @@ function promptPanel(t){
  if(!p)return '';
  let s='',actions='';
  if(p.action==='send'){
-   s=section('确认发送范围','<p>先完成至少两轮澄清。起始阶段只提供筛选后的目标源码与需求，不发送预设用例。将向 <b>'+esc(t.model?.url)+'</b> 发送需求、下列可读文件的内容及必要的验收日志。请先排除私密信息。</p>'+detail('可读文件 · '+t.files.length,bullets(t.files),t.files.length<9));
+   s=section('确认发送范围','<p>'+(t.mode==='recover'?'沿用原需求与候选代码，继续设计验收用例。确认后将发送原有问答、已确认方案、候选改动和以下文件。':'先完成至少两轮澄清。起始阶段只提供筛选后的目标源码与需求，不发送预设用例。')+'将向 <b>'+esc(t.model?.url)+'</b> 发送需求、下列可读文件的内容及必要的验收日志。请先排除私密信息。</p>'+detail('可读文件 · '+t.files.length,bullets(t.files),t.files.length<9));
    actions=btn('answer','同意发送 '+i('arrow',15),'primary','data-value="send"')
  }else if(p.action==='clarify'){
    s=section('补充需求','<p>'+esc(plan.question)+'</p><textarea aria-label="需求答复" id="answer" placeholder="告诉模型你的选择…" '+(p.example?'readonly':'')+'>'+esc(p.example)+'</textarea>'+(p.example?'<small>离线演示使用已记录的回答，在线模式可自由修改。</small>':''));
@@ -303,6 +303,10 @@ function promptPanel(t){
  return s+'<div class="actions">'+btn('cancel','取消任务','light')+actions+'</div>'
 }
 function planHTML(p){return '<p>'+esc(p.scope)+'</p><h3>实现思路</h3><p>'+esc(p.design)+'</p><h3>任务拆分</h3>'+bullets(p.tasks)+'<h3>验收标准</h3>'+bullets(p.criteria.map((v,i)=>(p.criterion_ids?.[i]?p.criterion_ids[i]+' · ':'')+v))+(p.cases?.length?'<h3>待确认业务用例</h3><pre>'+esc(JSON.stringify(p.cases,null,2))+'</pre>':'')+'<h3>授权文件</h3><pre>'+esc(p.paths.join('\n'))+'</pre>'}
+function conciseError(message){
+ const count=(message?.match(/: trailing whitespace\./g)||[]).length;
+ return count>1?'Git 检测到 '+count+' 处行尾空白。可从原记录复查换行格式，完整输出见 report.json。':message
+}
 function renderTask(t){
  let r=t.report;const done=t.done;
  let content='';
@@ -311,7 +315,9 @@ function renderTask(t){
    else content=section(esc(stageNames[t.stage]||'处理任务'),'<div class="spinnerline"><span class="spinner"></span>'+(t.cancelling?'正在等待当前步骤停止…':esc(r.events.at(-1)?.detail||'正在准备工作区…'))+'</div>'+(t.cancelling?'':btn('cancel','取消任务','light')))
  }else{
    const files=[...(t.patch?['changes.patch']:[]),'review.md','report.json'];
-   content=section('交付结果','<p>'+esc(r.error||r.events.at(-1)?.detail||badges[t.status])+'</p>'+
+   content=section('交付结果','<p>'+esc(conciseError(r.error||r.events.at(-1)?.detail||badges[t.status]))+'</p>'+
+    (t.recoverable?'<p>沿用已确认的方案和代码，在独立副本重新生成补丁。原失败记录保持不变。</p><div class="actions left">'+btn('format','仅复查格式和语法','light')+btn('recover','继续生成业务用例','primary')+'</div>':'')+
+    (r.line_endings?.length?bullets(r.line_endings.map(v=>v.path+' · '+v.lines+' 处换行已统一为 '+v.target)):'')+
     (r.saveWarning?'<div class="alert">'+esc(r.saveWarning)+'</div>':'')+
     versionControls(t)+(t.patch?'<div class="actions left">'+btn('verify',i('play',16)+'独立复验','light')+(t.mode==='sample'&&t.id!=='repaired'&&token!=='preview'?btn('repeatDemo','回放此任务','light'):'')+'</div>':'')+
     (t.folder?'<div class="downloads">'+files.map(n=>btn('download',i('download',15)+n,'light','data-file="'+n+'"')).join('')+'</div>':'')+
@@ -320,7 +326,7 @@ function renderTask(t){
    if(t.patch)content+=section('代码差异',diff(t.patch));
    if(r.plan)content+=section('开发方案',detail('查看范围、任务和标准',planHTML(r.plan)));
  }
- const timeline=r.events.map(v=>'<li><b>'+esc(stageNames[v.stage]||v.stage)+'</b><time>'+esc(new Date(v.time).toLocaleTimeString('zh-CN',{hour12:false}))+'</time><p>'+esc(v.detail||v.answer)+'</p></li>').join('');
+ const timeline=r.events.map(v=>'<li><b>'+esc(stageNames[v.stage]||v.stage)+'</b><time>'+esc(new Date(v.time).toLocaleTimeString('zh-CN',{hour12:false}))+'</time><p>'+esc(conciseError(v.detail||v.answer))+'</p></li>').join('');
  if(r.requirements||r.plan?.requirements)content+=section('已确认需求','<p>'+esc(r.requirements||r.plan.requirements)+'</p>');
  if(r.dialogue?.length)content+=section('需求对话',r.dialogue.map(v=>'<h3>'+esc(v.assistant.question||v.assistant.summary||v.assistant.scope)+'</h3><p>'+esc(v.user)+'</p>').join(''));
  const line=section('执行进度','<ol class="timeline">'+timeline+'</ol>');
@@ -375,6 +381,10 @@ async function handle(b){
    const need=$('need').value.trim().replace(/[\r\n]+/g,' ');
    if(!need)throw Error('请先填写需求');
    let t=await api('start',{kind,mode,need,practiceRules,fresh:!!$('fresh')?.checked,timeout,image,repairs,pid,unitTests,acceptance:kind==='project'&&profile?JSON.parse(profile):null});await openTask(t.id)
+ }
+ if(a==='recover'||a==='format'){
+   if(a==='recover'&&!state.config)return settings();
+   const next=await api('start',{mode:a,id:task.id,repairs});await openTask(next.id);return
  }
  if(a==='verify'){const t=await api('start',{mode:'verify',id:task.id});await openTask(t.id)}
  if(a==='task')await openTask(b.dataset.id);

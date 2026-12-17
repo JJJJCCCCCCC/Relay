@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · 换行故障与恢复</title><link rel="stylesheet" href="case.css">
+</head><body><main>
+<header><b>Relay <span> / 真实模型记录</span></b><a href="failure.html">另一例 · 方案校验失败 →</a></header>
+<section>
+<div class="meta"><em>格式复查通过 · 业务待核实</em> DeepSeek Flash　·　历史失败与本地复查　·　已脱敏</div>
+<h1>检查点与回滚：补丁在应用阶段被拦截</h1>
+<div class="stats">
+<div><small>用户澄清</small><strong>3 轮</strong></div>
+<div><small>原始模型调用</small><strong>6 次</strong></div>
+<div><small>换行处理</small><strong>128 处</strong></div>
+<div><small>复查模型调用</small><strong>0 次</strong></div>
+</div>
+<ol class="track">
+<li><b>01</b>需求已确认</li><li><b>02</b>代码已生成</li><li><b>03</b>格式检查中止</li>
+<li><b>04</b>重新构建补丁</li><li class="muted"><b>05</b>业务待验收</li>
+</ol></section>
+<article>
+<div class="failure"><h2>原始任务 · 未通过</h2>
+<p>模型返回两个文件的候选改动。新增文件中 128 行都使用 Windows CRLF 换行。旧工作流原样写入后，Git 把行尾的回车字符识别为空白。</p>
+<p>原始任务在 apply 阶段终止，尚未生成业务用例。</p>
+<aside>Git diff --check · 128 条 trailing whitespace</aside></div>
+<div><h2>恢复记录 · 独立副本</h2>
+<p>沿用原基线与候选内容，仅统一换行。没有重新提问、重新生成代码或写回目标仓库。</p>
+<p class="row">Git 差异格式检查<b>退出码 0</b></p>
+<p class="row">Python 语法检查<b>退出码 0</b></p>
+<aside>独立复验 · 补丁摘要一致</aside></div>
+</article>
+<footer>仅验证换行、补丁与语法。尚未验证是否按轮次自动建立检查点、回滚是否准确，或新增文件是否经过用户确认再删除。<br>本页为真实故障的脱敏摘要。原始对话、候选源码、私有路径及执行日志仅保留在本地。</footer>
+<details><summary>如何复现格式问题</summary><p>在项目根目录运行下列回归测试。测试以合成的 128 行样本代替原业务代码，不需要模型连接。</p><pre>python -B -m unittest discover -s tests -p test_endings.py -v</pre></details>
+<details><summary>继续执行时会发生什么？</summary><p>原任务保留为失败。符合条件的本地任务可选择仅复查格式和语法，或连接模型、确认发送范围并从现有改动继续生成业务用例。两条路径都要求审阅补丁与命令后再执行。</p></details>
+</main></body></html>

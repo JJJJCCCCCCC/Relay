@@ -98,7 +98,30 @@ def protected(name):
             or bool(re.search(r"(^test[_.]|[_.](test|spec)([_.]|$))", path.name)))
 
 
-def edit(root, files, allowed, changes):
+def normalize_endings(root, files, changes):
+    """Honor indexed Git attributes before falling back to the original file."""
+    raw = git(root, "check-attr", "--cached", "-z", "text", "eol", "--", *changes)
+    items = raw.decode().split("\0")[:-1]
+    attrs = {name: {} for name in changes}
+    for name, key, value in zip(items[::3], items[1::3], items[2::3]):
+        attrs[name][key] = value
+    notes = []
+    for name, body in changes.items():
+        original = files.get(name, "")
+        attr = attrs[name]
+        eol = attr.get("eol") if attr.get("text") != "unset" else None
+        if eol not in ("lf", "crlf"):
+            eol = "crlf" if "\r\n" in original and original.count("\r\n")==original.count("\n") else "lf"
+        count = body.count("\r\n")
+        converted = body.count("\n") - count if eol == "crlf" else count
+        if converted:
+            normalized = body.replace("\r\n","\n")
+            changes[name] = normalized.replace("\n","\r\n") if eol=="crlf" else normalized
+            notes.append(dict(path=name, lines=converted, target=eol.upper()))
+    return notes
+
+
+def edit(root, files, allowed, changes, *, endings=None):
     if not isinstance(changes, dict) or not 1 <= len(changes) <= 12:
         raise ValueError("应返回 1–12 个文件")
     if len({k.casefold() for k in changes}) != len(changes):
@@ -112,12 +135,25 @@ def edit(root, files, allowed, changes):
             raise ValueError(f"路径不可写 {name}")
         if not isinstance(body, str) or not body.strip() or len(body.encode()) > 48000 or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]", body) or KEY.search(body):
             raise ValueError(f"文件内容不合规 {name}")
+    notes = normalize_endings(root, files, changes)
+    if endings is not None:
+        endings.extend(notes)
     for name, body in changes.items():
+        if len(body.encode()) > 48000:
+            raise ValueError(f"规范换行后文件过大 {name}")
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(body.encode())
     git(root, "add", "--", *changes)
-    git(root, "diff", "--cached", "--check")
+    try:
+        git(root, "-c", "core.whitespace=cr-at-eol", "diff", "--cached", "--check")
+    except ValueError as exc:
+        # Do not spill source lines from git's verbose diagnostics into the UI.
+        hits = re.findall(r"(?m)^(.+?):(\d+): trailing whitespace\.", str(exc))
+        if hits:
+            sample = "、".join(f"{name}:{line}" for name, line in hits[:3])
+            raise ValueError(f"Git 检测到 {len(hits)} 处行尾空白，位置示例 {sample}") from None
+        raise
     patch = git(root, "diff", "--cached", "--binary", "--no-ext-diff", "--no-color")
     if not patch:
         raise ValueError("没有实际改动")
@@ -139,6 +175,8 @@ def terminate(proc):
 
 def command_for(root, argv, image, ident):
     command = list(argv)
+    if command == ["git","diff","--cached","--check"]:
+        command[1:1] = ["-c","core.whitespace=cr-at-eol"]
     if image:
         if not re.fullmatch(r"[a-z0-9][a-z0-9._:/@-]{0,180}", image) or "," in str(root):
             raise ValueError("容器镜像名或挂载路径不合法")

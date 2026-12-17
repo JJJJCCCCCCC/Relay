@@ -104,8 +104,12 @@ def now():
 
 def deliver(repo, need, checks, output, *, bridge=False, replay=None, timeout=60,
             reader=input, verify=None, resume=None, repairs=0, evidence=None, image=None, apply=False,
-            red_check=None, notify=None, stopped=None, project=False, guided=False, repair_demo=None):
+            red_check=None, notify=None, stopped=None, project=False, guided=False, repair_demo=None, recovery=None):
     repo, output = Path(repo).resolve(), Path(output).resolve()
+    if recovery and (verify or resume or replay or bridge):
+        raise ValueError("恢复候选改动不可与其他历史模式混用")
+    if recovery and not guided:
+        repairs = 0
     if output.is_relative_to(repo):
         raise ValueError("运行记录必须存放在目标仓库外，请指定 --out")
     folder = output / (datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:8])
@@ -147,6 +151,17 @@ def deliver(repo, need, checks, output, *, bridge=False, replay=None, timeout=60
         report["environment"] = dict(python=platform.python_version(), system=platform.system(),
                                      git=git(repo, "--version").decode().strip(), image=image)
         base = report["base"] = baseline(repo)
+        if recovery:
+            old = recovery["report"]
+            if base != old["base"] or need != old["need"] or image != old["image"]:
+                raise ValueError("原任务基线、需求或容器配置已改变")
+            validate(old["plan"])
+            protect_checks(old["plan"], checks)
+            report.update(recovered_from=recovery["folder"], dialogue=old["dialogue"],
+                          requirements=old["requirements"], plan=old["plan"], approved=True)
+            if not guided:
+                report["source"] = "format"
+                report["format_only"] = True
         if verify or resume:
             event("verify", "核对历史清单、补丁及基线")
             original, saved = history(verify or resume)
@@ -157,6 +172,8 @@ def deliver(repo, need, checks, output, *, bridge=False, replay=None, timeout=60
                 raise ValueError("不可降低或改变容器隔离条件")
             if original.get("environment") and original["environment"] != report["environment"]:
                 event("verify", "复验环境与原记录不同，请对照 environment")
+            if original.get("format_only"):
+                report["format_only"] = True
             prior_red = original.get("red_check")
             if prior_red is not None and red_check not in (None, prior_red):
                 raise ValueError("不可替换已绑定的基线检查")
@@ -181,7 +198,7 @@ def deliver(repo, need, checks, output, *, bridge=False, replay=None, timeout=60
                     body = files[name].casefold()
                     return sum(5*(term in name.casefold()) + (term in body) for term in terms)
                 files = {k: files[k] for k in sorted(files, key=relevance, reverse=True)}
-            if guided:
+            if guided or recovery:
                 files = sources(files)
             if notify:
                 notify("files", list(files))
@@ -197,14 +214,19 @@ def deliver(repo, need, checks, output, *, bridge=False, replay=None, timeout=60
                 payload = dict(guided=True,need=need,files=initial(files),catalog=list(files)[:100],
                                file_count=len(files),dialogue=[])
             agent = Agent(model, files, event)
-            if not verify:
+            if not verify and (not recovery or guided):
                 event("plan", f"{base[:10]} · {len(files)} 个可读文件，跳过 {skipped} 项")
                 show("  可读  " + ", ".join(files))
                 if not (bridge or replay):
                     show(f"  模型  {model.label}  ·  {urlsplit(endpoint()).netloc}")
                     if prompt("以上文件、需求以及启用修复时的错误日志可发给模型，输入 send 继续") != "send":
                         raise Cancelled()
-            if verify or resume:
+            if recovery:
+                plan = old["plan"]
+                payload.update(requirements=old["requirements"],dialogue=old["dialogue"])
+                event("apply","从原始提交和保存的模型回复重建候选改动，不重复生成代码")
+                changes = merge(files, {}, recovery["reply"], plan["paths"])
+            elif verify or resume:
                 plan = original["plan"]
                 describe(plan, checks)
                 if resume and prompt("输入 go 沿用此方案并从补丁重新验收") != "go":
@@ -231,7 +253,12 @@ def deliver(repo, need, checks, output, *, bridge=False, replay=None, timeout=60
                     root = Path(tmp).resolve() / f"retry-{attempt}"
                     checkout(repo, base, root)
                 event("apply", f"第 {attempt} 版 · 校验修改范围")
-                patch = edit(root, files, plan["paths"], changes)
+                endings = []
+                patch = edit(root, files, plan["paths"], changes, endings=endings)
+                if endings:
+                    report.setdefault("line_endings", []).extend(endings)
+                    for item in endings:
+                        event("apply", f"{item['path']} · 已将 {item['lines']} 处换行统一为 {item['target']}，Git 格式检查通过")
                 if attempt == 1 and (verify or resume) and patch != saved:
                     raise ValueError("还原的代码不能精确复现原补丁")
                 if any(a["sha256"] == sha256(patch).hexdigest() for a in report["attempts"]):
@@ -351,7 +378,8 @@ def deliver(repo, need, checks, output, *, bridge=False, replay=None, timeout=60
             git(repo, "apply", "-", data=patch)
             report["applied"] = True
         report["status"] = "passed" if complete else "unverified"
-        event("done", "检查通过，所有标准均有约定输出" if complete else "检查通过，尚有标准未绑定证据")
+        event("done", "仅完成格式和语法复查，未验证业务需求" if report.get("format_only") else
+              "检查通过，所有标准均有约定输出" if complete else "检查通过，尚有标准未绑定证据")
     except (Cancelled, KeyboardInterrupt, EOFError):
         report["status"] = "cancelled"
         event(report["stage"], "操作取消")

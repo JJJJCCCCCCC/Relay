@@ -173,7 +173,7 @@ def initialize(repo, files, skipped, new):
 
 def reviewed_patch(task, data):
     r, patch = history(task.folder)
-    if (not task.done or r["status"] not in ("passed","unverified") or
+    if (task.data.get("format_only") or not task.done or r["status"] not in ("passed","unverified") or
             r["manifest"] != task.data["manifest"] or r["status"] != task.data["status"]
             or r["base"] != task.data["base"]
             or data.get("manifest") != r["manifest"] or not r.get("results")

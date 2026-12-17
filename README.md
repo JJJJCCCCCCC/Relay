@@ -57,3 +57,15 @@
     python -B -X utf8 -m unittest discover -s tests -v
 
 外部 API 测试采用模拟返回，Git 和本地验收实际运行。免费演示可分别运行 python demo.py success 和 python demo.py failure。故障演示预期退出 1。
+
+## 真实故障复盘 · 换行格式
+
+[脱敏报告](reports/line-endings.html) · [回归测试](tests/test_endings.py)
+
+![换行格式故障与恢复](reports/line-endings.png)
+
+一次真实 DeepSeek Flash 任务在生成两个文件的候选代码后，被 Git 差异格式检查拦截。原始失败记录保留在本机。对同一基线和候选改动复查，128 处换行统一为 LF，Git 和 Python 语法检查均通过。独立复验得到相同补丁。业务功能仍待验证，公开报告不含目标源码或对话。
+
+默认优先使用 Git 属性指定的换行格式，其次沿用原文件的统一 CRLF，其他情况使用 LF。检查仍会拒绝实际的行尾空格。可通过工作台的“换行故障与恢复”入口浏览，或运行以下命令测试合成样本。
+
+    python -B -m unittest discover -s tests -p test_endings.py -v

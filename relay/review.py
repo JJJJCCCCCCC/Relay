@@ -14,6 +14,10 @@ def write_review(folder, report):
              f"基线 `{report.get('base', '未获取')}`"]
     if report.get("manifest"):
         lines += ["清单摘要 " + block(report["manifest"])]
+    for item in report.get("line_endings", []):
+        lines.append(block(f"{item['path']} · {item['lines']} 处换行已统一为 {item['target']}"))
+    if report.get("recovered_from"):
+        lines.append("沿用失败任务的候选改动 " + block(report["recovered_from"]))
     if report.get("applied"):
         lines.append("已按确认写回工作树，未提交。")
     if "error" in report:
