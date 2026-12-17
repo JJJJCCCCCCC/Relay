@@ -1,0 +1,5 @@
+{
+  "changes": {
+    "todo.py": "\"\"\"Tiny read-only list. Run with python todo.py.\"\"\"\nimport argparse\nimport json\n\nITEMS = [\n    {\"id\": 1, \"title\": \"整理书架\", \"done\": False},\n    {\"id\": 2, \"title\": \"买咖啡豆\", \"done\": True},\n    {\"id\": 3, \"title\": \"预约球场\", \"done\": False},\n]\n\n\ndef list_items(status=\"all\"):\n    if status in (\"all\", \"open\"):\n        return list(ITEMS)\n    if status not in (\"open\", \"done\"):\n        raise ValueError(f\"Invalid status: {status}\")\n    done = status == \"done\"\n    return [item for item in ITEMS if item[\"done\"] is done]\n\n\nif __name__ == \"__main__\":\n    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--status\", choices=(\"all\", \"open\", \"done\"), default=\"all\")\n    args = parser.parse_args()\n    print(json.dumps(list_items(args.status), ensure_ascii=False))\n"
+  }
+}

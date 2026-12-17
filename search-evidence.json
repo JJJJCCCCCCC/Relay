@@ -1,0 +1,27 @@
+[
+  {
+    "criterion": "原有列表行为不变",
+    "check": 1,
+    "contains": "test_original"
+  },
+  {
+    "criterion": "中文标题按子串匹配",
+    "check": 2,
+    "contains": "test_chinese"
+  },
+  {
+    "criterion": "忽略英文大小写和首尾空格",
+    "check": 2,
+    "contains": "test_english"
+  },
+  {
+    "criterion": "空关键词返回全部",
+    "check": 2,
+    "contains": "test_empty"
+  },
+  {
+    "criterion": "无匹配返回空列表",
+    "check": 2,
+    "contains": "test_missing"
+  }
+]

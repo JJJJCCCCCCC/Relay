@@ -1,0 +1,245 @@
+{
+  "schema": 2,
+  "source": "verify",
+  "need": "帮我找到快没货的商品",
+  "status": "passed",
+  "stage": "done",
+  "commands": [
+    [
+      "python",
+      "-m",
+      "unittest",
+      "-v",
+      "test_base"
+    ],
+    [
+      "python",
+      "-m",
+      "unittest",
+      "-v",
+      "test_feature"
+    ]
+  ],
+  "timeout": 60,
+  "base": "8db2bfa21933577779f2bff12ab6b4f248db1267",
+  "image": null,
+  "red_check": 2,
+  "evidence": [
+    {
+      "criterion": "保留原商品列表接口",
+      "check": 1,
+      "contains": "test_original",
+      "id": "C01"
+    },
+    {
+      "criterion": "预警默认阈值为5且含边界并保持原顺序和输入",
+      "check": 2,
+      "contains": "test_threshold",
+      "id": "C02"
+    },
+    {
+      "criterion": "跳过非字典与非有效库存记录",
+      "check": 2,
+      "contains": "test_bad_rows",
+      "id": "C03"
+    },
+    {
+      "criterion": "非法阈值抛出ValueError",
+      "check": 2,
+      "contains": "test_bad_limit",
+      "id": "C04"
+    }
+  ],
+  "coverage": [
+    {
+      "criterion": "保留原商品列表接口",
+      "status": "MATCHED",
+      "check": 1,
+      "contains": "test_original",
+      "id": "C01"
+    },
+    {
+      "criterion": "预警默认阈值为5且含边界并保持原顺序和输入",
+      "status": "MATCHED",
+      "check": 2,
+      "contains": "test_threshold",
+      "id": "C02"
+    },
+    {
+      "criterion": "跳过非字典与非有效库存记录",
+      "status": "MATCHED",
+      "check": 2,
+      "contains": "test_bad_rows",
+      "id": "C03"
+    },
+    {
+      "criterion": "非法阈值抛出ValueError",
+      "status": "MATCHED",
+      "check": 2,
+      "contains": "test_bad_limit",
+      "id": "C04"
+    }
+  ],
+  "sha256": "8385c3ecfd6febe2ea66342aeb3f48e439db1790161513d3ca68f5faf150d7a6",
+  "manifest": "7e561b3c5e46d22ac34d6affeedfcd5ba224d0531f5788ac26a1d38a9908f942",
+  "parent": "7e561b3c5e46d22ac34d6affeedfcd5ba224d0531f5788ac26a1d38a9908f942",
+  "plan": {
+    "scope": "实现低库存商品筛选：low_stock(rows, threshold=5) 返回库存小于等于阈值（含边界）的商品字典，保持原顺序和输入不变；保留 list_goods 原有行为。非目标：不修改库存数据、不做排序或去重、不新增其他接口。",
+    "tasks": [
+      "保留 app.py 中 list_goods 与 low_stock 的现有签名和文件结构",
+      "在 low_stock 中校验阈值并过滤无效记录",
+      "完善已有特征测试以覆盖默认阈值、自定义阈值、非法记录和非法阈值"
+    ],
+    "criteria": [
+      "保留原商品列表接口",
+      "预警默认阈值为5且含边界并保持原顺序和输入",
+      "跳过非字典与非有效库存记录",
+      "非法阈值抛出ValueError"
+    ],
+    "criterion_ids": [
+      "C01",
+      "C02",
+      "C03",
+      "C04"
+    ],
+    "design": "仅修改 app.py。继续使用 list_goods(rows) 与 low_stock(rows, threshold=5)：list_goods 保持返回 list(rows) 的浅拷贝。low_stock 先校验 threshold：仅接受非负 int 且非 bool（因 bool 是 int 子类，True/False 均应视为非法），否则抛出 ValueError。随后遍历 rows，跳过非 dict、缺少 stock、stock 不是 int（排除 bool）或 stock 为负数的记录，并返回 stock <= threshold 的原字典引用，保持输入关联结构和顺序。test_feature.py 已覆盖相关验收行为，无需改动；原 test_base.py 亦不改动。",
+    "paths": [
+      "app.py"
+    ]
+  },
+  "model_turns": 0,
+  "usage": [],
+  "diffstat": "app.py | 15 +++++++++++++--\n 1 file changed, 13 insertions(+), 2 deletions(-)",
+  "public_copy": "仅保留复验所需字段、阶段和测试摘要。已移除环境、用户目录、完整进程日志和模型请求体。",
+  "events": [
+    {
+      "time": "2026-12-17T01:28:03.864+00:00",
+      "stage": "snapshot",
+      "detail": "检查仓库并锁定基线"
+    },
+    {
+      "time": "2026-12-17T01:28:04.451+00:00",
+      "stage": "verify",
+      "detail": "核对历史清单、补丁及基线"
+    },
+    {
+      "time": "2026-12-17T01:28:06.037+00:00",
+      "stage": "apply",
+      "detail": "第 1 版 · 校验修改范围"
+    },
+    {
+      "time": "2026-12-17T01:28:06.373+00:00",
+      "stage": "review",
+      "detail": "第 1 版 · 待审阅"
+    },
+    {
+      "time": "2026-12-17T01:28:06.381+00:00",
+      "stage": "review",
+      "answer": "test"
+    },
+    {
+      "time": "2026-12-17T01:28:06.600+00:00",
+      "stage": "baseline_check",
+      "detail": "在干净副本执行指定的新增功能检查"
+    },
+    {
+      "time": "2026-12-17T01:28:07.601+00:00",
+      "stage": "check",
+      "detail": "1/2  ['python', '-m', 'unittest', '-v', 'test_base']"
+    },
+    {
+      "time": "2026-12-17T01:28:07.959+00:00",
+      "stage": "check",
+      "detail": "2/2  ['python', '-m', 'unittest', '-v', 'test_feature']"
+    },
+    {
+      "time": "2026-12-17T01:28:08.348+00:00",
+      "stage": "finish",
+      "detail": "复核仓库基线"
+    },
+    {
+      "time": "2026-12-17T01:28:08.897+00:00",
+      "stage": "done",
+      "detail": "检查通过，所有标准均有约定输出"
+    }
+  ],
+  "results": [
+    {
+      "code": 0,
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "-v",
+        "test_base"
+      ],
+      "timeout": false,
+      "seconds": 0.129,
+      "truncated": false,
+      "output": "test_original (test_base.Original.test_original) ... ok\nRan 1 test in 0.000s\nOK"
+    },
+    {
+      "code": 0,
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "-v",
+        "test_feature"
+      ],
+      "timeout": false,
+      "seconds": 0.136,
+      "truncated": false,
+      "output": "test_bad_limit (test_feature.Feature.test_bad_limit) ... ok\ntest_bad_rows (test_feature.Feature.test_bad_rows) ... ok\ntest_threshold (test_feature.Feature.test_threshold) ... ok\nRan 3 tests in 0.000s\nOK"
+    }
+  ],
+  "attempts": [
+    {
+      "sha256": "8385c3ecfd6febe2ea66342aeb3f48e439db1790161513d3ca68f5faf150d7a6",
+      "results": [
+        {
+          "code": 0,
+          "argv": [
+            "python",
+            "-m",
+            "unittest",
+            "-v",
+            "test_base"
+          ],
+          "timeout": false,
+          "seconds": 0.129,
+          "truncated": false,
+          "output": "test_original (test_base.Original.test_original) ... ok\nRan 1 test in 0.000s\nOK"
+        },
+        {
+          "code": 0,
+          "argv": [
+            "python",
+            "-m",
+            "unittest",
+            "-v",
+            "test_feature"
+          ],
+          "timeout": false,
+          "seconds": 0.136,
+          "truncated": false,
+          "output": "test_bad_limit (test_feature.Feature.test_bad_limit) ... ok\ntest_bad_rows (test_feature.Feature.test_bad_rows) ... ok\ntest_threshold (test_feature.Feature.test_threshold) ... ok\nRan 3 tests in 0.000s\nOK"
+        }
+      ]
+    }
+  ],
+  "before": {
+    "code": 1,
+    "argv": [
+      "python",
+      "-m",
+      "unittest",
+      "-v",
+      "test_feature"
+    ],
+    "timeout": false,
+    "seconds": 0.136,
+    "truncated": false,
+    "output": "test_bad_limit (test_feature.Feature.test_bad_limit) ... \ntest_bad_rows (test_feature.Feature.test_bad_rows) ... FAIL\ntest_threshold (test_feature.Feature.test_threshold) ... FAIL\nFAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit=-1)\nFAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit='5')\nFAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit=0.5)\nFAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit=False)\nFAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit=None)\nFAIL: test_bad_rows (test_feature.Feature.test_bad_rows)\nAssertionError: Lists differ: [None, '5', {}, [], {'stock': -1}, {'stock[67 chars]: 2}] != [{'stock': 2}]\nFAIL: test_threshold (test_feature.Feature.test_threshold)\nAssertionError: Lists differ: [{'stock': 5}, {'stock': 7}, {'stock': 0}, {'stock': 3}, {'stock': 6}] != [{'stock': 5}, {'stock': 0}, {'stock': 3}]\nRan 3 tests in 0.004s\nFAILED (failures=7)"
+  }
+}

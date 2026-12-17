@@ -1,0 +1,61 @@
+{
+  "schema": 2,
+  "source": "api/deepseek-flash",
+  "need": "现在想要找到快没货的商品",
+  "status": "failed",
+  "stage": "plan",
+  "commands": [
+    [
+      "git",
+      "diff",
+      "--cached",
+      "--check"
+    ],
+    [
+      "python",
+      "-I",
+      "-B",
+      "-c",
+      "import ast,json,pathlib,subprocess; paths=subprocess.check_output(['git','diff','--cached','--name-only','-z']).decode().split(chr(0)); items=[pathlib.Path(n) for n in paths if n.endswith(('.py','.json'))]; [ast.parse(f.read_bytes(),filename=str(f)) if f.suffix=='.py' else json.loads(f.read_bytes()) for f in items]; print('Syntax checked:',len(items))"
+    ]
+  ],
+  "timeout": 60,
+  "base": "8db2bfa21933577779f2bff12ab6b4f248db1267",
+  "image": null,
+  "red_check": null,
+  "evidence": [],
+  "model_turns": 1,
+  "usage": [
+    {
+      "prompt_tokens": 1292,
+      "completion_tokens": 879,
+      "total_tokens": 2171
+    }
+  ],
+  "error": "业务用例须绑定已授权模块、公共函数、输入及预期结果",
+  "public_copy": "仅保留复验所需字段、阶段和测试摘要。已移除环境、用户目录、完整进程日志和模型请求体。",
+  "events": [
+    {
+      "time": "2026-12-17T01:08:55.357+00:00",
+      "stage": "snapshot",
+      "detail": "检查仓库并锁定基线"
+    },
+    {
+      "time": "2026-12-17T01:08:56.686+00:00",
+      "stage": "plan",
+      "detail": "8db2bfa219 · 3 个可读文件，跳过 0 项"
+    },
+    {
+      "time": "2026-12-17T01:09:06.542+00:00",
+      "stage": "plan",
+      "answer": "send"
+    },
+    {
+      "time": "2026-12-17T01:09:12.305+00:00",
+      "stage": "plan",
+      "detail": "失败 · 业务用例须绑定已授权模块、公共函数、输入及预期结果"
+    }
+  ],
+  "results": [],
+  "attempts": []
+}

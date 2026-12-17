@@ -1,0 +1,5 @@
+{
+  "changes": {
+    "app.py": "def list_goods(rows):\n    return list(rows)\n\n\ndef low_stock(rows, threshold=5):\n    \"\"\"预警入口，返回库存小于等于阈值的商品，保持原顺序与输入不变。\"\"\"\n    if not isinstance(threshold, int) or isinstance(threshold, bool) or threshold < 0:\n        raise ValueError(\"threshold must be a non-negative int\")\n    result = []\n    for row in rows:\n        if not isinstance(row, dict):\n            continue\n        stock = row.get(\"stock\")\n        if not isinstance(stock, int) or isinstance(stock, bool) or stock < 0:\n            continue\n        if stock <= threshold:\n            result.append(row)\n    return result\n\n\nif __name__ == \"__main__\":\n    print(low_stock([{\"sku\": \"A\", \"stock\": 0}, {\"sku\": \"B\", \"stock\": 12}]))\n"
+  }
+}

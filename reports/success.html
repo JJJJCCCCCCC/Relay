@@ -1,0 +1,80 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Relay · 交付通过</title><link rel="stylesheet" href="case.css">
+    <body class="success"><main><header><b>Relay <span> / 真实模型记录</span></b><a href="failure.html">查看失败记录 →</a></header>
+    <section><div class="meta"><em>交付通过</em> DeepSeek Flash　·　API 存档　·　2026-12-17 09:21:03 UTC+8</div>
+    <h1>帮我找到快没货的商品</h1><div class="stats"><div><small>模型调用</small><strong>3 次</strong></div><div><small>记录时长</small><strong>24.8 秒</strong></div><div><small>总 Token</small><strong>5,558</strong></div><div><small>证据匹配</small><strong>4 / 4</strong></div></div><ol class="track"><li class=""><b>01</b>锁定基线</li><li class=""><b>02</b>方案确认</li><li class=""><b>03</b>生成补丁</li><li class=""><b>04</b>自动验收</li><li class=""><b>05</b>完成交付</li></ol></section>
+    <article><div><h2>验收证据</h2><p class="row"><code>C01</code>保留原商品列表接口<b>通过</b></p><p class="row"><code>C02</code>预警默认阈值为5且含边界并保持原顺序和输入<b>通过</b></p><p class="row"><code>C03</code>跳过非字典与非有效库存记录<b>通过</b></p><p class="row"><code>C04</code>非法阈值抛出ValueError<b>通过</b></p></div><div><h2>执行结果</h2><p>首版方案请求修改受保护的 test_feature.py，程序拒绝后，模型重新规划，只改动 app.py。</p>
+        <p>旧版未通过新增测试。补丁版通过 1 项原接口检查和 3 项新增检查。</p><aside>独立复验通过 · 0 次模型调用</aside></div></article><footer>历史业务规则为库存小于等于 5 时预警。该任务使用预设验收标准，未发生用户追问。<br>Git 基线　8db2bfa21933577779f2bff12ab6b4f248db1267</footer>
+    <details><summary>执行时间线</summary><ul><li><time>09:21:03</time><code>snapshot</code><span>检查仓库并锁定基线</span></li><li><time>09:21:04</time><code>plan</code><span>8db2bfa219 · 3 个可读文件，跳过 0 项</span></li><li><time>09:21:06</time><code>plan</code><span>send</span></li><li><time>09:21:09</time><code>plan</code><span>方案校验失败，重新规划 1/1 · 路径不合法或命中保护规则</span></li><li><time>09:21:22</time><code>plan</code><span>go</span></li><li><time>09:21:22</time><code>implement</code><span>按已确认方案生成改动</span></li><li><time>09:21:23</time><code>apply</code><span>第 1 版 · 校验修改范围</span></li><li><time>09:21:24</time><code>review</code><span>第 1 版 · 待审阅</span></li><li><time>09:21:26</time><code>review</code><span>test</span></li><li><time>09:21:26</time><code>baseline_check</code><span>在干净副本执行指定的新增功能检查</span></li><li><time>09:21:27</time><code>check</code><span>1/2  [&#x27;python&#x27;, &#x27;-m&#x27;, &#x27;unittest&#x27;, &#x27;-v&#x27;, &#x27;test_base&#x27;]</span></li><li><time>09:21:27</time><code>check</code><span>2/2  [&#x27;python&#x27;, &#x27;-m&#x27;, &#x27;unittest&#x27;, &#x27;-v&#x27;, &#x27;test_feature&#x27;]</span></li><li><time>09:21:28</time><code>finish</code><span>复核仓库基线</span></li><li><time>09:21:28</time><code>done</code><span>检查通过，所有标准均有约定输出</span></li></ul></details><details><summary>首轮模型回复</summary><pre>{
+  &quot;scope&quot;: &quot;实现低库存商品筛选：low_stock(rows, threshold=5) 返回库存小于等于阈值（含边界）的商品字典，保持原顺序和输入不变；保留 list_goods 原有行为。非目标：不修改库存数据、不做排序或去重、不新增其他接口。&quot;,
+  &quot;tasks&quot;: [
+    &quot;保留现有关键函数签名和文件结构&quot;,
+    &quot;在 low_stock 中校验阈值&quot;,
+    &quot;增加特征测试，覆盖默认阈值、自定义阈值、非法记录和非法阈值&quot;
+  ],
+  &quot;criteria&quot;: [
+    &quot;保留原商品列表接口&quot;,
+    &quot;预警默认阈值为5且含边界并保持原顺序和输入&quot;,
+    &quot;跳过非字典与非有效库存记录&quot;,
+    &quot;非法阈值抛出ValueError&quot;
+  ],
+  &quot;design&quot;: &quot;继续使用关键文件 app.py 和函数 list_goods(rows)、low_stock(rows, threshold=5)。list_goods 保持返回浅拷贝列表。low_stock 先校验 threshold：在 Python 中 bool 是 int 子类，因此阈值为 True 也应视为非法；仅接受非负 int 且非 bool，否则抛出 ValueError。随后遍历 rows，跳过非 dict、缺少 stock、stock 不是 int（排除 bool）或 stock 为负数的记录，并返回 stock &lt;= threshold 的原字典引用，保持输入关联结构和顺序。&quot;,
+  &quot;paths&quot;: [
+    &quot;app.py&quot;,
+    &quot;test_feature.py&quot;
+  ],
+  &quot;criterion_ids&quot;: [
+    &quot;C01&quot;,
+    &quot;C02&quot;,
+    &quot;C03&quot;,
+    &quot;C04&quot;
+  ]
+}</pre></details><details><summary>实际代码补丁</summary><pre>diff --git a/app.py b/app.py
+index e40a91b..5e35c80 100644
+--- a/app.py
++++ b/app.py
+@@ -3,8 +3,19 @@ def list_goods(rows):
+ 
+ 
+ def low_stock(rows, threshold=5):
+-    &quot;&quot;&quot;预警入口，旧版暂时显示所有商品。&quot;&quot;&quot;
+-    return list_goods(rows)
++    &quot;&quot;&quot;预警入口，返回库存小于等于阈值的商品，保持原顺序与输入不变。&quot;&quot;&quot;
++    if not isinstance(threshold, int) or isinstance(threshold, bool) or threshold &lt; 0:
++        raise ValueError(&quot;threshold must be a non-negative int&quot;)
++    result = []
++    for row in rows:
++        if not isinstance(row, dict):
++            continue
++        stock = row.get(&quot;stock&quot;)
++        if not isinstance(stock, int) or isinstance(stock, bool) or stock &lt; 0:
++            continue
++        if stock &lt;= threshold:
++            result.append(row)
++    return result
+ 
+ 
+ if __name__ == &quot;__main__&quot;:
+</pre></details><details><summary>修改前后测试日志</summary><pre>test_bad_limit (test_feature.Feature.test_bad_limit) ... 
+test_bad_rows (test_feature.Feature.test_bad_rows) ... FAIL
+test_threshold (test_feature.Feature.test_threshold) ... FAIL
+FAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit=-1)
+FAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit=&#x27;5&#x27;)
+FAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit=0.5)
+FAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit=False)
+FAIL: test_bad_limit (test_feature.Feature.test_bad_limit) (limit=None)
+FAIL: test_bad_rows (test_feature.Feature.test_bad_rows)
+AssertionError: Lists differ: [None, &#x27;5&#x27;, {}, [], {&#x27;stock&#x27;: -1}, {&#x27;stock[67 chars]: 2}] != [{&#x27;stock&#x27;: 2}]
+FAIL: test_threshold (test_feature.Feature.test_threshold)
+AssertionError: Lists differ: [{&#x27;stock&#x27;: 5}, {&#x27;stock&#x27;: 7}, {&#x27;stock&#x27;: 0}, {&#x27;stock&#x27;: 3}, {&#x27;stock&#x27;: 6}] != [{&#x27;stock&#x27;: 5}, {&#x27;stock&#x27;: 0}, {&#x27;stock&#x27;: 3}]
+Ran 3 tests in 0.002s
+FAILED (failures=7)
+test_original (test_base.Original.test_original) ... ok
+Ran 1 test in 0.000s
+OK
+test_bad_limit (test_feature.Feature.test_bad_limit) ... ok
+test_bad_rows (test_feature.Feature.test_bad_rows) ... ok
+test_threshold (test_feature.Feature.test_threshold) ... ok
+Ran 3 tests in 0.000s
+OK</pre></details>
+    <p class="bottom">来源文件　evidence/stock-online/report.json</p></main></body></html>

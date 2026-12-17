@@ -1,0 +1,234 @@
+{
+  "schema": 2,
+  "source": "agent-bridge",
+  "need": "给列表加个筛选",
+  "status": "passed",
+  "stage": "done",
+  "commands": [
+    [
+      "python",
+      "-m",
+      "unittest",
+      "-v"
+    ],
+    [
+      "python",
+      "acceptance.py"
+    ]
+  ],
+  "timeout": 60,
+  "base": "37a3ae516a467cbcd9bc849cc8c3b66ba1c37039",
+  "image": null,
+  "evidence": [
+    {
+      "criterion": "保留原有顺序",
+      "check": 1,
+      "contains": "test_order"
+    },
+    {
+      "criterion": "无参数或 all 返回全部",
+      "check": 2,
+      "contains": "test_default_and_all"
+    },
+    {
+      "criterion": "open 只保留未完成项",
+      "check": 2,
+      "contains": "test_open"
+    },
+    {
+      "criterion": "done 只保留已完成项",
+      "check": 2,
+      "contains": "test_done"
+    },
+    {
+      "criterion": "非法参数非零退出",
+      "check": 2,
+      "contains": "test_invalid"
+    }
+  ],
+  "coverage": [
+    {
+      "criterion": "保留原有顺序",
+      "status": "MATCHED",
+      "check": 1,
+      "contains": "test_order"
+    },
+    {
+      "criterion": "无参数或 all 返回全部",
+      "status": "MATCHED",
+      "check": 2,
+      "contains": "test_default_and_all"
+    },
+    {
+      "criterion": "open 只保留未完成项",
+      "status": "MATCHED",
+      "check": 2,
+      "contains": "test_open"
+    },
+    {
+      "criterion": "done 只保留已完成项",
+      "status": "MATCHED",
+      "check": 2,
+      "contains": "test_done"
+    },
+    {
+      "criterion": "非法参数非零退出",
+      "status": "MATCHED",
+      "check": 2,
+      "contains": "test_invalid"
+    }
+  ],
+  "sha256": "0068281e405b225759cddcbb9c7275135f1b6dfc528eafa93d051d145d1a4883",
+  "manifest": "d11456c00d81f9626def2e99361b2e597c3ff778f0e9e35d69c07cd27eb8d60c",
+  "plan": {
+    "scope": "仅改 todo.py 的列表函数和 CLI 入口，保留数据与测试原样。",
+    "tasks": [
+      "按 done 布尔值保序筛选",
+      "解析 --status 并拒绝非法值",
+      "独立运行原测试与黑盒验收"
+    ],
+    "criteria": [
+      "保留原有顺序",
+      "无参数或 all 返回全部",
+      "open 只保留未完成项",
+      "done 只保留已完成项",
+      "非法参数非零退出"
+    ],
+    "design": "将 list_items 扩展为带默认值的函数，显式区分 all、open、done。CLI 使用 argparse，禁止参数缩写。",
+    "paths": [
+      "todo.py"
+    ]
+  },
+  "model_turns": 3,
+  "usage": [],
+  "approved": true,
+  "dialogue": [
+    {
+      "assistant": {
+        "question": "仅做验收脚本定义的完成状态筛选，还是同时支持标题搜索？不传参数时是否显示全部待办？"
+      },
+      "user": "只按完成状态筛选，默认全部。保留原顺序，无效参数报错，别动测试。"
+    }
+  ],
+  "diffstat": "todo.py | 15 ++++++++++++---\n 1 file changed, 12 insertions(+), 3 deletions(-)",
+  "public_copy": "仅保留复验所需字段、阶段和测试摘要。已移除环境、用户目录、完整进程日志和模型请求体。",
+  "events": [
+    {
+      "time": "2026-12-15T14:04:02.000+00:00",
+      "stage": "snapshot",
+      "detail": "检查仓库并锁定基线"
+    },
+    {
+      "time": "2026-12-15T14:04:02.977+00:00",
+      "stage": "plan",
+      "detail": "37a3ae516a · 4 个可读文件，跳过 0 项"
+    },
+    {
+      "time": "2026-12-15T14:04:20.638+00:00",
+      "stage": "plan",
+      "answer": "只按完成状态筛选，默认全部。保留原顺序，无效参数报错，别动测试。"
+    },
+    {
+      "time": "2026-12-15T14:04:28.859+00:00",
+      "stage": "plan",
+      "answer": "go"
+    },
+    {
+      "time": "2026-12-15T14:04:28.861+00:00",
+      "stage": "implement",
+      "detail": "按已确认方案生成改动"
+    },
+    {
+      "time": "2026-12-15T14:04:39.695+00:00",
+      "stage": "apply",
+      "detail": "第 1 版 · 校验修改范围"
+    },
+    {
+      "time": "2026-12-15T14:04:40.028+00:00",
+      "stage": "review",
+      "detail": "第 1 版 · 待审阅"
+    },
+    {
+      "time": "2026-12-15T14:04:45.986+00:00",
+      "stage": "review",
+      "answer": "test"
+    },
+    {
+      "time": "2026-12-15T14:04:46.214+00:00",
+      "stage": "check",
+      "detail": "1/2  ['python', '-m', 'unittest', '-v']"
+    },
+    {
+      "time": "2026-12-15T14:04:46.555+00:00",
+      "stage": "check",
+      "detail": "2/2  ['python', 'acceptance.py']"
+    },
+    {
+      "time": "2026-12-15T14:04:47.618+00:00",
+      "stage": "finish",
+      "detail": "复核仓库基线"
+    },
+    {
+      "time": "2026-12-15T14:04:47.910+00:00",
+      "stage": "done",
+      "detail": "检查通过，所有标准均有约定输出"
+    }
+  ],
+  "results": [
+    {
+      "code": 0,
+      "argv": [
+        "python",
+        "-m",
+        "unittest",
+        "-v"
+      ],
+      "timeout": false,
+      "seconds": 0.179,
+      "truncated": false,
+      "output": "test_copy (test_todo.ListTests.test_copy) ... ok\ntest_order (test_todo.ListTests.test_order) ... ok\nRan 2 tests in 0.000s\nOK"
+    },
+    {
+      "code": 0,
+      "argv": [
+        "python",
+        "acceptance.py"
+      ],
+      "timeout": false,
+      "seconds": 0.875,
+      "truncated": false,
+      "output": "test_default_and_all (__main__.StatusContract.test_default_and_all) ... ok\ntest_done (__main__.StatusContract.test_done) ... ok\ntest_invalid (__main__.StatusContract.test_invalid) ... ok\ntest_open (__main__.StatusContract.test_open) ... ok\nRan 4 tests in 0.696s\nOK"
+    }
+  ],
+  "attempts": [
+    {
+      "sha256": "0068281e405b225759cddcbb9c7275135f1b6dfc528eafa93d051d145d1a4883",
+      "results": [
+        {
+          "code": 0,
+          "argv": [
+            "python",
+            "-m",
+            "unittest",
+            "-v"
+          ],
+          "timeout": false,
+          "seconds": 0.179,
+          "truncated": false,
+          "output": "test_copy (test_todo.ListTests.test_copy) ... ok\ntest_order (test_todo.ListTests.test_order) ... ok\nRan 2 tests in 0.000s\nOK"
+        },
+        {
+          "code": 0,
+          "argv": [
+            "python",
+            "acceptance.py"
+          ],
+          "timeout": false,
+          "seconds": 0.875,
+          "truncated": false,
+          "output": "test_default_and_all (__main__.StatusContract.test_default_and_all) ... ok\ntest_done (__main__.StatusContract.test_done) ... ok\ntest_invalid (__main__.StatusContract.test_invalid) ... ok\ntest_open (__main__.StatusContract.test_open) ... ok\nRan 4 tests in 0.696s\nOK"
+        }
+      ]
+    }
+  ]
+}

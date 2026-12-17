@@ -1,0 +1,9 @@
+{
+  "edits": [
+    {
+      "path": "todo.py",
+      "old": "if status in (\"all\", \"open\"):",
+      "new": "if status == \"all\":"
+    }
+  ]
+}

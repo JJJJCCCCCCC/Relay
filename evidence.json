@@ -1,0 +1,27 @@
+[
+  {
+    "criterion": "保留原有顺序",
+    "check": 1,
+    "contains": "test_order"
+  },
+  {
+    "criterion": "无参数或 all 返回全部",
+    "check": 2,
+    "contains": "test_default_and_all"
+  },
+  {
+    "criterion": "open 只保留未完成项",
+    "check": 2,
+    "contains": "test_open"
+  },
+  {
+    "criterion": "done 只保留已完成项",
+    "check": 2,
+    "contains": "test_done"
+  },
+  {
+    "criterion": "非法参数非零退出",
+    "check": 2,
+    "contains": "test_invalid"
+  }
+]

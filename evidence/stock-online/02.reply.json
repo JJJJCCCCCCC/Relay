@@ -1,0 +1,24 @@
+{
+  "scope": "实现低库存商品筛选：low_stock(rows, threshold=5) 返回库存小于等于阈值（含边界）的商品字典，保持原顺序和输入不变；保留 list_goods 原有行为。非目标：不修改库存数据、不做排序或去重、不新增其他接口。",
+  "tasks": [
+    "保留 app.py 中 list_goods 与 low_stock 的现有签名和文件结构",
+    "在 low_stock 中校验阈值并过滤无效记录",
+    "完善已有特征测试以覆盖默认阈值、自定义阈值、非法记录和非法阈值"
+  ],
+  "criteria": [
+    "保留原商品列表接口",
+    "预警默认阈值为5且含边界并保持原顺序和输入",
+    "跳过非字典与非有效库存记录",
+    "非法阈值抛出ValueError"
+  ],
+  "criterion_ids": [
+    "C01",
+    "C02",
+    "C03",
+    "C04"
+  ],
+  "design": "仅修改 app.py。继续使用 list_goods(rows) 与 low_stock(rows, threshold=5)：list_goods 保持返回 list(rows) 的浅拷贝。low_stock 先校验 threshold：仅接受非负 int 且非 bool（因 bool 是 int 子类，True/False 均应视为非法），否则抛出 ValueError。随后遍历 rows，跳过非 dict、缺少 stock、stock 不是 int（排除 bool）或 stock 为负数的记录，并返回 stock <= threshold 的原字典引用，保持输入关联结构和顺序。test_feature.py 已覆盖相关验收行为，无需改动；原 test_base.py 亦不改动。",
+  "paths": [
+    "app.py"
+  ]
+}

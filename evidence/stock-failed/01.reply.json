@@ -1,0 +1,223 @@
+{
+  "scope": "在 app.py 中实现 low_stock(rows, threshold=5) 的库存预警过滤（仅返回库存低于阈值的有效商品），不改动 list_goods 及测试文件。非目标：不实现库存扣减、排序、分页、持久化或告警通知。",
+  "tasks": [
+    "实现阈值校验：threshold 为非负整数且不能是 bool，否则抛出 ValueError",
+    "实现行过滤：跳过非 dict 或 stock 缺失/非 int（含 bool）/负数/None 的行，仅保留 stock < threshold 的行",
+    "返回新列表且不修改输入 rows；复用 list_goods 保持既有复制语义",
+    "保持 list_goods 原有行为不变"
+  ],
+  "criteria": [
+    "threshold 取 5 时，库存为 5 的行不返回，库存为 0、3 的行返回（严格小于）。",
+    "threshold 取 0 时仅返回库存为 0 的商品。",
+    "threshold 取 6 时返回库存 0、3、5 的行。",
+    "输入中 None、字符串、字典、列表、stock 为负数/bool/float/字符串/None 的行被忽略，仅保留如 {\"stock\": 2} 的合法行。",
+    "threshold 为 -1、\"5\"、0.5、False、None 时抛出 ValueError。",
+    "传入非法行加合法行的混合列表时返回仅含合法低库存行的新列表；空列表返回空列表。",
+    "调用后 rows 内容保持不变，list_goods 既有行为（返回等值新列表）不变。"
+  ],
+  "design": "low_stock 接收 rows 与 threshold，先校验 threshold 为非负且非 bool 的 int（ValueError 否则）。随后遍历 rows，通过 isinstance(row, dict) 与 stock 为 int 且非 bool、且 >= 0 判定有效商品，保留 stock < threshold 的行，通过 list_goods(结果) 返回新列表。list_goods 与 main 入口不下改动。",
+  "paths": [
+    "app.py"
+  ],
+  "cases": [
+    {
+      "id": "C01",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        [
+          {
+            "stock": 5
+          },
+          {
+            "stock": 7
+          },
+          {
+            "stock": 0
+          },
+          {
+            "stock": 3
+          },
+          {
+            "stock": 6
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "stock": 5
+        },
+        {
+          "stock": 0
+        },
+        {
+          "stock": 3
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        [
+          {
+            "stock": 5
+          },
+          {
+            "stock": 0
+          },
+          {
+            "stock": 3
+          }
+        ],
+        0
+      ],
+      "expected": [
+        {
+          "stock": 0
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        [
+          {
+            "stock": 5
+          },
+          {
+            "stock": 0
+          },
+          {
+            "stock": 3
+          },
+          {
+            "stock": 6
+          }
+        ],
+        6
+      ],
+      "expected": [
+        {
+          "stock": 5
+        },
+        {
+          "stock": 0
+        },
+        {
+          "stock": 3
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        [
+          null,
+          "5",
+          {},
+          [],
+          {
+            "stock": -1
+          },
+          {
+            "stock": true
+          },
+          {
+            "stock": 1.0
+          },
+          {
+            "stock": "2"
+          },
+          {
+            "stock": null
+          },
+          {
+            "stock": 2
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "stock": 2
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        [],
+        -1
+      ],
+      "expected": "__RAISES__:ValueError"
+    },
+    {
+      "id": "C06",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        [],
+        "5"
+      ],
+      "expected": "__RAISES__:ValueError"
+    },
+    {
+      "id": "C07",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        [],
+        0.5
+      ],
+      "expected": "__RAISES__:ValueError"
+    },
+    {
+      "id": "C08",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        [],
+        false
+      ],
+      "expected": "__RAISES__:ValueError"
+    },
+    {
+      "id": "C09",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        [],
+        null
+      ],
+      "expected": "__RAISES__:ValueError"
+    },
+    {
+      "id": "C10",
+      "module": "app",
+      "function": "low_stock",
+      "args": [
+        []
+      ],
+      "expected": []
+    }
+  ],
+  "criteria_ids": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C07",
+    "C08",
+    "C09",
+    "C10"
+  ]
+}

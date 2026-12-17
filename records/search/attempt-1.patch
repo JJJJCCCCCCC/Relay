@@ -1,0 +1,29 @@
+diff --git a/todo.py b/todo.py
+index df0b3ee..2d1b364 100644
+--- a/todo.py
++++ b/todo.py
+@@ -1,4 +1,5 @@
+ """Pocket List • personal reading list."""
++import argparse
+ import json
+ 
+ ITEMS = [
+@@ -9,9 +10,15 @@ ITEMS = [
+ ]
+ 
+ 
+-def list_items():
+-    return list(ITEMS)
++def list_items(query=""):
++    text = query.strip().casefold()
++    if not text:
++        return list(ITEMS)
++    return [item for item in ITEMS if text in item["title"].casefold()]
+ 
+ 
+ if __name__ == "__main__":
+-    print(json.dumps(list_items(), ensure_ascii=False))
++    parser = argparse.ArgumentParser(allow_abbrev=False)
++    parser.add_argument("--query", default="", help="Search task titles")
++    args = parser.parse_args()
++    print(json.dumps(list_items(args.query), ensure_ascii=False))

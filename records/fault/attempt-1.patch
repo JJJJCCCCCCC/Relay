@@ -1,0 +1,31 @@
+diff --git a/todo.py b/todo.py
+index f54060b..a250fd6 100644
+--- a/todo.py
++++ b/todo.py
+@@ -1,4 +1,5 @@
+ """Tiny read-only list. Run with python todo.py."""
++import argparse
+ import json
+ 
+ ITEMS = [
+@@ -8,9 +9,17 @@ ITEMS = [
+ ]
+ 
+ 
+-def list_items():
+-    return list(ITEMS)
++def list_items(status="all"):
++    if status in ("all", "open"):
++        return list(ITEMS)
++    if status not in ("open", "done"):
++        raise ValueError(f"Invalid status: {status}")
++    done = status == "done"
++    return [item for item in ITEMS if item["done"] is done]
+ 
+ 
+ if __name__ == "__main__":
+-    print(json.dumps(list_items(), ensure_ascii=False))
++    parser = argparse.ArgumentParser(allow_abbrev=False)
++    parser.add_argument("--status", choices=("all", "open", "done"), default="all")
++    args = parser.parse_args()
++    print(json.dumps(list_items(args.status), ensure_ascii=False))

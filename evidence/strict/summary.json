@@ -1,0 +1,343 @@
+{
+  "source": "agent-bridge",
+  "need": "帮我找到快没货的商品",
+  "base": "e69ab96c3dc774207cba7a3c619948c32e68bfbb",
+  "dialogue": [
+    {
+      "assistant": {
+        "question": "库存刚好等于阈值时怎么处理？默认阈值 5 时，等于 5 也预警，还是仅小于 5 才预警？"
+      },
+      "user": "默认阈值 5，仅库存小于 5 时预警"
+    },
+    {
+      "assistant": {
+        "question": "默认只返回库存小于 5 的商品。对于无效库存、非法阈值和数据顺序，你希望怎样处理？可以跳过无效商品或遇到错误立即中止。"
+      },
+      "user": "仅接受非负整数，跳过无效商品，非法阈值抛 ValueError，保持顺序且不修改输入"
+    }
+  ],
+  "plan": {
+    "scope": "只修改演示仓库 app.py 的 low_stock，不修改商品列表及现有测试。",
+    "design": "先校验阈值，再按输入顺序筛选 0 ≤ stock < threshold 的整数库存，排除布尔值。所有结果放在新列表中。",
+    "tasks": [
+      "校验阈值，非法值抛 ValueError",
+      "过滤非法商品并严格比较库存",
+      "按实际改动生成边界、异常和输入不变用例，独立执行原接口回归"
+    ],
+    "criteria": [
+      "默认阈值 5，仅库存严格小于 5 时预警",
+      "自定义阈值和零阈值使用相同的严格比较",
+      "跳过非字典、缺失和无效库存，含布尔值",
+      "非法阈值抛出 ValueError",
+      "保持顺序且不修改原数据",
+      "原商品列表接口仍返回完整列表"
+    ],
+    "paths": [
+      "app.py"
+    ],
+    "criterion_ids": [
+      "C01",
+      "C02",
+      "C03",
+      "C04",
+      "C05",
+      "C06"
+    ],
+    "cases": [
+      {
+        "id": "C01",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [
+            {
+              "stock": 4
+            },
+            {
+              "stock": 5
+            },
+            {
+              "stock": 6
+            }
+          ]
+        ],
+        "unchanged": true,
+        "expected": [
+          {
+            "stock": 4
+          }
+        ]
+      },
+      {
+        "id": "C01",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          []
+        ],
+        "unchanged": true,
+        "expected": []
+      },
+      {
+        "id": "C02",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [
+            {
+              "stock": 0
+            },
+            {
+              "stock": 1
+            }
+          ],
+          0
+        ],
+        "unchanged": true,
+        "expected": []
+      },
+      {
+        "id": "C02",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [
+            {
+              "stock": 8
+            },
+            {
+              "stock": 9
+            },
+            {
+              "stock": 10
+            }
+          ],
+          9
+        ],
+        "unchanged": true,
+        "expected": [
+          {
+            "stock": 8
+          }
+        ]
+      },
+      {
+        "id": "C03",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [
+            {},
+            null,
+            42,
+            "sku",
+            {
+              "stock": true
+            },
+            {
+              "stock": false
+            },
+            {
+              "stock": -1
+            },
+            {
+              "stock": "3"
+            },
+            {
+              "stock": 1.5
+            },
+            {
+              "stock": null
+            },
+            {
+              "stock": 2
+            }
+          ]
+        ],
+        "unchanged": true,
+        "expected": [
+          {
+            "stock": 2
+          }
+        ]
+      },
+      {
+        "id": "C04",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [],
+          true
+        ],
+        "unchanged": true,
+        "raises": "ValueError"
+      },
+      {
+        "id": "C04",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [],
+          false
+        ],
+        "unchanged": true,
+        "raises": "ValueError"
+      },
+      {
+        "id": "C04",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [],
+          -1
+        ],
+        "unchanged": true,
+        "raises": "ValueError"
+      },
+      {
+        "id": "C04",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [],
+          null
+        ],
+        "unchanged": true,
+        "raises": "ValueError"
+      },
+      {
+        "id": "C04",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [],
+          1.5
+        ],
+        "unchanged": true,
+        "raises": "ValueError"
+      },
+      {
+        "id": "C04",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [],
+          "5"
+        ],
+        "unchanged": true,
+        "raises": "ValueError"
+      },
+      {
+        "id": "C05",
+        "module": "app",
+        "function": "low_stock",
+        "args": [
+          [
+            {
+              "stock": 3
+            },
+            {
+              "stock": 8
+            },
+            {
+              "stock": 0
+            },
+            {
+              "stock": 1
+            }
+          ]
+        ],
+        "unchanged": true,
+        "expected": [
+          {
+            "stock": 3
+          },
+          {
+            "stock": 0
+          },
+          {
+            "stock": 1
+          }
+        ]
+      },
+      {
+        "id": "C06",
+        "module": "app",
+        "function": "list_goods",
+        "args": [
+          [
+            {
+              "stock": 5
+            },
+            {
+              "stock": 1
+            },
+            {
+              "stock": 8
+            }
+          ]
+        ],
+        "unchanged": true,
+        "expected": [
+          {
+            "stock": 5
+          },
+          {
+            "stock": 1
+          },
+          {
+            "stock": 8
+          }
+        ]
+      }
+    ],
+    "requirements": "默认阈值 5，仅返回库存严格小于阈值的商品，允许自定义非负整数阈值。跳过非字典或无效库存，布尔值无效。非法阈值抛 ValueError。保持顺序、输入和原商品列表接口不变。"
+  },
+  "status": "passed",
+  "coverage": [
+    {
+      "criterion": "默认阈值 5，仅库存严格小于 5 时预警",
+      "status": "MATCHED",
+      "id": "C01",
+      "check": 2,
+      "contains": "RELAY_OK_C01"
+    },
+    {
+      "criterion": "自定义阈值和零阈值使用相同的严格比较",
+      "status": "MATCHED",
+      "id": "C02",
+      "check": 2,
+      "contains": "RELAY_OK_C02"
+    },
+    {
+      "criterion": "跳过非字典、缺失和无效库存，含布尔值",
+      "status": "MATCHED",
+      "id": "C03",
+      "check": 2,
+      "contains": "RELAY_OK_C03"
+    },
+    {
+      "criterion": "非法阈值抛出 ValueError",
+      "status": "MATCHED",
+      "id": "C04",
+      "check": 2,
+      "contains": "RELAY_OK_C04"
+    },
+    {
+      "criterion": "保持顺序且不修改原数据",
+      "status": "MATCHED",
+      "id": "C05",
+      "check": 2,
+      "contains": "RELAY_OK_C05"
+    },
+    {
+      "criterion": "原商品列表接口仍返回完整列表",
+      "status": "MATCHED",
+      "id": "C06",
+      "check": 2,
+      "contains": "RELAY_OK_C06"
+    }
+  ],
+  "model_turns": 6,
+  "sha256": "acbafdaa4143bd86f2ee65db3356e0cf1568a7c22a9a3f19a4b9990f27d9f6c4"
+}

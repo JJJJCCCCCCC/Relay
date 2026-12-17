@@ -1,0 +1,19 @@
+{
+  "scope": "仅改 todo.py 的列表函数和 CLI 入口，保留数据与测试原样。",
+  "tasks": [
+    "按 done 布尔值保序筛选",
+    "解析 --status 并拒绝非法值",
+    "独立运行原测试与黑盒验收"
+  ],
+  "criteria": [
+    "保留原有顺序",
+    "无参数或 all 返回全部",
+    "open 只保留未完成项",
+    "done 只保留已完成项",
+    "非法参数非零退出"
+  ],
+  "design": "将 list_items 扩展为带默认值的函数，显式区分 all、open、done。CLI 使用 argparse，禁止参数缩写。",
+  "paths": [
+    "todo.py"
+  ]
+}

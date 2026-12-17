@@ -1,0 +1,235 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Relay · 方案未通过</title><link rel="stylesheet" href="case.css">
+    <body class="failure"><main><header><b>Relay <span> / 真实模型记录</span></b><a href="success.html">查看成功记录 →</a></header>
+    <section><div class="meta"><em>方案未通过</em> DeepSeek Flash　·　API 存档　·　2026-12-17 09:08:55 UTC+8</div>
+    <h1>现在想要找到快没货的商品</h1><div class="stats"><div><small>模型调用</small><strong>1 次</strong></div><div><small>记录时长</small><strong>16.9 秒</strong></div><div><small>总 Token</small><strong>2,171</strong></div><div><small>代码改动</small><strong>0 个文件</strong></div></div><ol class="track"><li class=""><b>01</b>锁定基线</li><li class=""><b>02</b>方案校验失败</li><li class="muted"><b>03</b>生成补丁</li><li class="muted"><b>04</b>自动验收</li><li class="muted"><b>05</b>完成交付</li></ol></section>
+    <article><div><h2>模型方案中的数量冲突</h2>
+        <div class="bar"><span>验收标准</span><progress max="10" value="7"></progress><b>7</b></div>
+        <div class="bar"><span>标准 ID</span><progress max="10" value="10"></progress><b>10</b></div>
+        <div class="bar"><span>业务用例</span><progress max="10" value="10"></progress><b>10</b></div>
+        <aside>原始报错 · 业务用例须绑定已授权模块、公共函数、输入及预期结果</aside></div><div><h2>为什么停止</h2><p>模型使用了 criteria_ids，旧版只读取 criterion_ids，无法绑定业务用例。</p>
+        <p>当前版本可识别别名，但仍需每条标准对应一个 ID。多条用例可共用同一个 ID。</p><aside>未生成补丁 · 未执行验收</aside></div></article><footer>本页记录历史线上调用。下方诊断使用当前校验器检查原始回复，无需重新请求模型。<br>Git 基线　8db2bfa21933577779f2bff12ab6b4f248db1267</footer>
+    <details><summary>执行时间线</summary><ul><li><time>09:08:55</time><code>snapshot</code><span>检查仓库并锁定基线</span></li><li><time>09:08:56</time><code>plan</code><span>8db2bfa219 · 3 个可读文件，跳过 0 项</span></li><li><time>09:09:06</time><code>plan</code><span>send</span></li><li><time>09:09:12</time><code>plan</code><span>失败 · 业务用例须绑定已授权模块、公共函数、输入及预期结果</span></li></ul></details><details><summary>首轮模型回复</summary><pre>{
+  &quot;scope&quot;: &quot;在 app.py 中实现 low_stock(rows, threshold=5) 的库存预警过滤（仅返回库存低于阈值的有效商品），不改动 list_goods 及测试文件。非目标：不实现库存扣减、排序、分页、持久化或告警通知。&quot;,
+  &quot;tasks&quot;: [
+    &quot;实现阈值校验：threshold 为非负整数且不能是 bool，否则抛出 ValueError&quot;,
+    &quot;实现行过滤：跳过非 dict 或 stock 缺失/非 int（含 bool）/负数/None 的行，仅保留 stock &lt; threshold 的行&quot;,
+    &quot;返回新列表且不修改输入 rows；复用 list_goods 保持既有复制语义&quot;,
+    &quot;保持 list_goods 原有行为不变&quot;
+  ],
+  &quot;criteria&quot;: [
+    &quot;threshold 取 5 时，库存为 5 的行不返回，库存为 0、3 的行返回（严格小于）。&quot;,
+    &quot;threshold 取 0 时仅返回库存为 0 的商品。&quot;,
+    &quot;threshold 取 6 时返回库存 0、3、5 的行。&quot;,
+    &quot;输入中 None、字符串、字典、列表、stock 为负数/bool/float/字符串/None 的行被忽略，仅保留如 {\&quot;stock\&quot;: 2} 的合法行。&quot;,
+    &quot;threshold 为 -1、\&quot;5\&quot;、0.5、False、None 时抛出 ValueError。&quot;,
+    &quot;传入非法行加合法行的混合列表时返回仅含合法低库存行的新列表；空列表返回空列表。&quot;,
+    &quot;调用后 rows 内容保持不变，list_goods 既有行为（返回等值新列表）不变。&quot;
+  ],
+  &quot;design&quot;: &quot;low_stock 接收 rows 与 threshold，先校验 threshold 为非负且非 bool 的 int（ValueError 否则）。随后遍历 rows，通过 isinstance(row, dict) 与 stock 为 int 且非 bool、且 &gt;= 0 判定有效商品，保留 stock &lt; threshold 的行，通过 list_goods(结果) 返回新列表。list_goods 与 main 入口不下改动。&quot;,
+  &quot;paths&quot;: [
+    &quot;app.py&quot;
+  ],
+  &quot;cases&quot;: [
+    {
+      &quot;id&quot;: &quot;C01&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        [
+          {
+            &quot;stock&quot;: 5
+          },
+          {
+            &quot;stock&quot;: 7
+          },
+          {
+            &quot;stock&quot;: 0
+          },
+          {
+            &quot;stock&quot;: 3
+          },
+          {
+            &quot;stock&quot;: 6
+          }
+        ]
+      ],
+      &quot;expected&quot;: [
+        {
+          &quot;stock&quot;: 5
+        },
+        {
+          &quot;stock&quot;: 0
+        },
+        {
+          &quot;stock&quot;: 3
+        }
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;C02&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        [
+          {
+            &quot;stock&quot;: 5
+          },
+          {
+            &quot;stock&quot;: 0
+          },
+          {
+            &quot;stock&quot;: 3
+          }
+        ],
+        0
+      ],
+      &quot;expected&quot;: [
+        {
+          &quot;stock&quot;: 0
+        }
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;C03&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        [
+          {
+            &quot;stock&quot;: 5
+          },
+          {
+            &quot;stock&quot;: 0
+          },
+          {
+            &quot;stock&quot;: 3
+          },
+          {
+            &quot;stock&quot;: 6
+          }
+        ],
+        6
+      ],
+      &quot;expected&quot;: [
+        {
+          &quot;stock&quot;: 5
+        },
+        {
+          &quot;stock&quot;: 0
+        },
+        {
+          &quot;stock&quot;: 3
+        }
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;C04&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        [
+          null,
+          &quot;5&quot;,
+          {},
+          [],
+          {
+            &quot;stock&quot;: -1
+          },
+          {
+            &quot;stock&quot;: true
+          },
+          {
+            &quot;stock&quot;: 1.0
+          },
+          {
+            &quot;stock&quot;: &quot;2&quot;
+          },
+          {
+            &quot;stock&quot;: null
+          },
+          {
+            &quot;stock&quot;: 2
+          }
+        ]
+      ],
+      &quot;expected&quot;: [
+        {
+          &quot;stock&quot;: 2
+        }
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;C05&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        [],
+        -1
+      ],
+      &quot;expected&quot;: &quot;__RAISES__:ValueError&quot;
+    },
+    {
+      &quot;id&quot;: &quot;C06&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        [],
+        &quot;5&quot;
+      ],
+      &quot;expected&quot;: &quot;__RAISES__:ValueError&quot;
+    },
+    {
+      &quot;id&quot;: &quot;C07&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        [],
+        0.5
+      ],
+      &quot;expected&quot;: &quot;__RAISES__:ValueError&quot;
+    },
+    {
+      &quot;id&quot;: &quot;C08&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        [],
+        false
+      ],
+      &quot;expected&quot;: &quot;__RAISES__:ValueError&quot;
+    },
+    {
+      &quot;id&quot;: &quot;C09&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        [],
+        null
+      ],
+      &quot;expected&quot;: &quot;__RAISES__:ValueError&quot;
+    },
+    {
+      &quot;id&quot;: &quot;C10&quot;,
+      &quot;module&quot;: &quot;app&quot;,
+      &quot;function&quot;: &quot;low_stock&quot;,
+      &quot;args&quot;: [
+        []
+      ],
+      &quot;expected&quot;: []
+    }
+  ],
+  &quot;criteria_ids&quot;: [
+    &quot;C01&quot;,
+    &quot;C02&quot;,
+    &quot;C03&quot;,
+    &quot;C04&quot;,
+    &quot;C05&quot;,
+    &quot;C06&quot;,
+    &quot;C07&quot;,
+    &quot;C08&quot;,
+    &quot;C09&quot;,
+    &quot;C10&quot;
+  ]
+}</pre></details><details><summary>当前版本重新校验的结果</summary><pre>criterion_ids 有 10 项，criteria 有 7 项。每条标准一个 ID，多条用例可共用同一 ID</pre></details>
+    <p class="bottom">来源文件　evidence/stock-failed/report.json</p></main></body></html>

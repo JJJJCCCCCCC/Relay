@@ -1,0 +1,19 @@
+{
+  "edits": [
+    {
+      "path": "todo.py",
+      "old": "import json",
+      "new": "import argparse\nimport json"
+    },
+    {
+      "path": "todo.py",
+      "old": "def list_items():\n    return list(ITEMS)",
+      "new": "def list_items(query=\"\"):\n    text = query.strip().casefold()\n    if not text:\n        return list(ITEMS)\n    return [item for item in ITEMS if text in item[\"title\"].casefold()]"
+    },
+    {
+      "path": "todo.py",
+      "old": "    print(json.dumps(list_items(), ensure_ascii=False))",
+      "new": "    parser = argparse.ArgumentParser(allow_abbrev=False)\n    parser.add_argument(\"--query\", default=\"\", help=\"Search task titles\")\n    args = parser.parse_args()\n    print(json.dumps(list_items(args.query), ensure_ascii=False))"
+    }
+  ]
+}

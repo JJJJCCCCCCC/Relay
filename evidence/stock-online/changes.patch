@@ -1,0 +1,26 @@
+diff --git a/app.py b/app.py
+index e40a91b..5e35c80 100644
+--- a/app.py
++++ b/app.py
+@@ -3,8 +3,19 @@ def list_goods(rows):
+ 
+ 
+ def low_stock(rows, threshold=5):
+-    """预警入口，旧版暂时显示所有商品。"""
+-    return list_goods(rows)
++    """预警入口，返回库存小于等于阈值的商品，保持原顺序与输入不变。"""
++    if not isinstance(threshold, int) or isinstance(threshold, bool) or threshold < 0:
++        raise ValueError("threshold must be a non-negative int")
++    result = []
++    for row in rows:
++        if not isinstance(row, dict):
++            continue
++        stock = row.get("stock")
++        if not isinstance(stock, int) or isinstance(stock, bool) or stock < 0:
++            continue
++        if stock <= threshold:
++            result.append(row)
++    return result
+ 
+ 
+ if __name__ == "__main__":
